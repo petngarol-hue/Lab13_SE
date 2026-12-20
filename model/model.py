@@ -1,3 +1,5 @@
+from math import inf
+
 import networkx as nx
 
 from database.DAO import DAO
@@ -39,6 +41,7 @@ class Model:
                 grafo.add_edge(gene1, gene2, correlazione=float(row["correlazione"]))
 
         self._grafo = grafo
+
         return self._grafo
 
 
@@ -51,3 +54,42 @@ class Model:
                  Se non si può percorrere alcun arco, ([gene_sorgente], 0).
         """
         # TODO
+        self.percorso=0
+        self.costo_massimo = float(-inf)
+
+
+        def ricorsione(parziale,gene_sor):
+
+            if len(parziale) !=1:
+                peso=self.calcolo_peso(parziale)
+
+                if  peso > self.costo_massimo:
+                    self.costo_massimo = peso
+                    self.percorso =list(parziale)
+
+
+
+            for vicino in self._grafo.neighbors(gene_sor):
+
+                if vicino not in parziale and self._grafo[gene_sor][vicino]["correlazione"] > soglia:
+                    parziale.append(vicino)
+                    ricorsione(parziale,vicino)
+                    parziale.pop()
+
+
+
+        ricorsione( [gene_sorgente],gene_sorgente)
+
+        return ( self.percorso,self.costo_massimo)
+
+    def calcolo_peso(self,parziale):
+        peso=0
+        for i in range(len(parziale)-1):
+            gene_1=parziale[i]
+
+            gene_2=parziale[i+1]
+
+            peso+=self._grafo[gene_1][gene_2]["correlazione"]
+
+        return peso
+
